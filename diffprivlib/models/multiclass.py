@@ -63,6 +63,7 @@ def _fit_binary(estimator, X, y, fit_params, classes):
     try:
         estimator.classes_ = classes
     except AttributeError:
+        # Some estimators don't have a settable classes_ parameter
         pass
     estimator.fit(X, y, **fit_params)
 

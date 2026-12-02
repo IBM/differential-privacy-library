@@ -19,9 +19,6 @@ class TestLogisticRegression(TestCase):
         with self.assertRaises(ValueError):
             LogisticRegression(data_norm=1, C=-1).fit(X, y)
 
-        # with self.assertRaises(ValueError):
-        #     LogisticRegression(data_norm=1, C=1.2).fit(X, y)
-
         with self.assertRaises(ValueError):
             LogisticRegression(data_norm=1, max_iter=-1).fit(X, y)
 
@@ -120,10 +117,6 @@ class TestLogisticRegression(TestCase):
     def test_solver_warning(self):
         with self.assertWarns(DiffprivlibCompatibilityWarning):
             LogisticRegression(solver="newton-cg")
-
-    # def test_multi_class_warning(self):
-    #     with self.assertWarns(DiffprivlibCompatibilityWarning):
-    #         LogisticRegression(multi_class="multinomial")
 
     def test_different_results(self):
         from sklearn import datasets
