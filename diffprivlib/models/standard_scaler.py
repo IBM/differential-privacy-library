@@ -186,6 +186,31 @@ class StandardScaler(sk_pp.StandardScaler, DiffprivlibMixin):
         self.random_state = random_state
         self.accountant = BudgetAccountant.load_default(accountant)
 
+    def fit(self, X, y=None, sample_weight=None):
+        """Compute the mean and std to be used for later scaling.
+
+        Parameters
+        ----------
+        X : {array-like, sparse matrix} of shape (n_samples, n_features)
+            The data used to compute the mean and standard deviation
+            used for later scaling along the features axis.
+
+        y : None
+            Ignored.
+
+        sample_weight : array-like of shape (n_samples,), default=None
+            Individual weights for each sample.
+
+        Returns
+        -------
+        self : object
+            Fitted scaler.
+        """
+
+        # Reset internal state before fitting
+        self._reset()
+        return self.partial_fit(X, y, sample_weight)
+
     def partial_fit(self, X, y=None, sample_weight=None):
         """Online computation of mean and std with differential privacy on X for later scaling.  All of X is processed
         as a single batch.  This is intended for cases when `fit` is not feasible due to very large number of

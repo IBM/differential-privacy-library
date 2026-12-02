@@ -48,7 +48,7 @@ from numbers import Integral
 
 import numpy as np
 import sklearn.decomposition._pca as sk_pca
-from sklearn.utils.extmath import stable_cumsum, svd_flip
+from sklearn.utils.extmath import svd_flip
 
 from diffprivlib.accountant import BudgetAccountant
 from diffprivlib.models.utils import covariance_eig
