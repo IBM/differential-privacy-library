@@ -187,15 +187,10 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
                          verbose=verbose, warm_start=warm_start, n_jobs=n_jobs)
         self.epsilon = epsilon
         self.data_norm = data_norm
-        self.classes_ = classes
+        self.classes = classes
         self.accountant = BudgetAccountant.load_default(accountant)
 
         self._warn_unused_args(unused_args)
-
-    @property
-    def classes(self):
-        """Class labels known to the classifier, as set by the ``classes`` parameter or learned during ``fit``."""
-        return self.classes_
 
     # noinspection PyAttributeOutsideInit
     def fit(self, X, y, sample_weight=None):
@@ -228,11 +223,13 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
         X, y = validate_data(self, X, y, accept_sparse='csr', dtype=float, order="C",
                              accept_large_sparse=True)
         check_classification_targets(y)
-        if self.classes_ is None:
+
+        classes_ = self.classes
+        if classes_ is None:
             warnings.warn("Classes have not been specified and will be calculated on the data provided. This will "
                           "result in additional privacy leakage. To ensure differential privacy and no additional "
                           "privacy leakage, specify the prediction classes for model.", PrivacyLeakWarning)
-            self.classes_ = np.unique(y)
+            classes_ = np.unique(y)
         _, n_features = X.shape
 
         if self.data_norm is None:
@@ -243,13 +240,11 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
 
         X = self._clip_to_norm(X, self.data_norm)
 
-        n_classes = len(self.classes_)
-        classes_ = self.classes_
+        n_classes = len(classes_)
+        pos_class = classes_[-1]
         if n_classes > 2:
             raise ValueError("This class can only accept binary classification problems. Wrap your class with "
-                             "OneVsRestClassifier during initialisation. ")
-
-        classes_ = classes_[-1]
+                             "OneVsRestClassifier during initialisation.")
 
         if self.warm_start:
             warm_start_coef = getattr(self, 'coef_', None)
@@ -262,14 +257,16 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
         self.intercept_ = np.zeros(n_classes)
 
         coefs, _, n_iter = _logistic_regression_path(
-            X, y, epsilon=self.epsilon, data_norm=self.data_norm, pos_class=classes_, Cs=[self.C],
+            X, y, epsilon=self.epsilon, data_norm=self.data_norm, pos_class=pos_class, Cs=[self.C],
             fit_intercept=self.fit_intercept, max_iter=self.max_iter, tol=self.tol, verbose=self.verbose,
             coef=warm_start_coef, random_state=random_state, check_input=False)
+
+        # Set classes_ for predict
+        self.classes_ = classes_
 
         self.n_iter_ = np.asarray(n_iter, dtype=np.int32)
 
         self.coef_ = coefs[0, ...]
-        # self.coef_ = self.coef_.reshape(n_classes, n_features + int(self.fit_intercept))
 
         if self.fit_intercept:
             self.intercept_ = self.coef_[-1:]

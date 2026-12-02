@@ -61,7 +61,7 @@ def _fit_binary(estimator, X, y, fit_params, classes):
     """Fit a single binary estimator."""
     estimator = clone(estimator)
     try:
-        estimator.classes_ = classes
+        estimator.classes = classes
     except AttributeError:
         # Some estimators don't have a settable classes_ parameter
         pass
