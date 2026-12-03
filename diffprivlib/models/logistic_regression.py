@@ -81,7 +81,6 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
     including:
 
         - The only permitted solver is 'lbfgs'.  Specifying the ``solver`` option will result in a warning.
-        - Consequently, the only permitted penalty is 'l2'.  Specifying the ``penalty`` option will result in a warning.
         - In the multiclass case, only the one-vs-rest (OvR) scheme is permitted.  Specifying the ``multi_class`` option
           will result in a warning.
 
@@ -182,7 +181,7 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
 
     def __init__(self, *, epsilon=1.0, data_norm=None, tol=1e-4, C=1.0, fit_intercept=True, max_iter=100, verbose=0,
                  warm_start=False, n_jobs=None, random_state=None, classes=None, accountant=None, **unused_args):
-        super().__init__(penalty='l2', dual=False, tol=tol, C=C, fit_intercept=fit_intercept, intercept_scaling=1.0,
+        super().__init__(dual=False, tol=tol, C=C, fit_intercept=fit_intercept, intercept_scaling=1.0,
                          class_weight=None, random_state=random_state, solver='lbfgs', max_iter=max_iter,
                          verbose=verbose, warm_start=warm_start, n_jobs=n_jobs)
         self.epsilon = epsilon
@@ -230,7 +229,6 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
                           "result in additional privacy leakage. To ensure differential privacy and no additional "
                           "privacy leakage, specify the prediction classes for model.", PrivacyLeakWarning)
             classes_ = np.unique(y)
-        _, n_features = X.shape
 
         if self.data_norm is None:
             warnings.warn("Data norm has not been specified and will be calculated on the data provided.  This will "
@@ -376,7 +374,7 @@ def _logistic_regression_path(X, y, epsilon, data_norm, pos_class=None, Cs=10, f
 
     # For doing an ovr, we need to mask the labels first.
     output_vec = np.zeros(n_features + int(fit_intercept), dtype=X.dtype)
-    mask = (y == pos_class)
+    mask = y == pos_class
     y_bin = np.ones(y.shape, dtype=X.dtype)
     y_bin[~mask] = 0.0
 
