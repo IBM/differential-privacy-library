@@ -27,13 +27,7 @@ from sklearn.exceptions import DataConversionWarning
 from sklearn.tree._tree import Tree, NODE_DTYPE  # pylint: disable=no-name-in-module
 from sklearn.ensemble._forest import RandomForestClassifier as skRandomForestClassifier, _parallel_build_trees
 from sklearn.tree import DecisionTreeClassifier as skDecisionTreeClassifier
-
-# TODO: remove when sklearn 1.6 a min req
-try:
-    from sklearn.utils.validation import validate_data
-except ImportError:
-    from sklearn.base import BaseEstimator
-    validate_data = BaseEstimator._validate_data
+from sklearn.utils.validation import validate_data
 
 from diffprivlib.accountant import BudgetAccountant
 from diffprivlib.utils import PrivacyLeakWarning, check_random_state
@@ -408,6 +402,8 @@ class DecisionTreeClassifier(skDecisionTreeClassifier, DiffprivlibMixin):
         self.classes_ = np.ravel(self.classes)
         self.n_classes_ = len(self.classes_)
         self.n_features_in_ = X.shape[1]
+        self.is_categorical_ = None
+        self._preprocessor = None
 
         # Build and fit the _FittingTree
         fitting_tree = _FittingTree(self.max_depth, self.n_features_in_, self.classes_, self.epsilon, self.bounds,
@@ -417,7 +413,13 @@ class DecisionTreeClassifier(skDecisionTreeClassifier, DiffprivlibMixin):
 
         # Load params from _FittingTree into sklearn.Tree
         d = fitting_tree.__getstate__()
-        tree = Tree(self.n_features_in_, np.array([self.n_classes_]), self.n_outputs_)
+        n_categories = np.full(self.n_features_in_, -1, dtype=np.intp)
+        # todo: remove when sklearn 1.10.0 is a min requirement
+        if len(d['nodes'].dtype) == 8:
+            tree = Tree(self.n_features_in_, np.array([self.n_classes_]), self.n_outputs_)
+        else:
+            tree = Tree(self.n_features_in_, np.array([self.n_classes_]), self.n_outputs_, n_categories)
+
         tree.__setstate__(d)
         self.tree_ = tree
 
@@ -425,7 +427,7 @@ class DecisionTreeClassifier(skDecisionTreeClassifier, DiffprivlibMixin):
 
         return self
 
-    def _fit(self, X, y, sample_weight=None, check_input=True, missing_values_in_feature_mask=None):
+    def _fit(self, X, y, sample_weight=None, check_input=True, missing_values_in_feature_mask=None, categorical_counts=None):
         self.fit(X, y, sample_weight=sample_weight, check_input=check_input)
 
         return self
@@ -606,14 +608,20 @@ class _Node:
 
     def __iter__(self):
         """Defines parameters needed to populate NODE_DTYPE for Tree.__setstate__ using tuple(_Node)."""
+
+        # Todo: Remove len() branches when sklearn 1.10.0 is a min requirement
+
         yield self.left_child
         yield self.right_child
         yield self.feature
         yield self.threshold
+        if len(NODE_DTYPE) == 10:
+            yield 0  # left_cat_bitset
+
         yield 0.0  # Impurity
         yield 0  # n_node_samples
         yield 0.0  # weighted_n_node_samples
+        yield False  # missing_go_to_left
 
-        # remove branch when scikit-learn v1.3 is min requirement
-        if len(NODE_DTYPE) > 7:
-            yield False
+        if len(NODE_DTYPE) == 10:
+            yield 0  # split_kind

@@ -48,13 +48,7 @@ import warnings
 import numpy as np
 import sklearn.preprocessing as sk_pp
 from sklearn.preprocessing._data import _handle_zeros_in_scale
-
-# TODO: remove when sklearn 1.6 a min req
-try:
-    from sklearn.utils.validation import validate_data
-except ImportError:
-    from sklearn.base import BaseEstimator
-    validate_data = BaseEstimator._validate_data
+from sklearn.utils.validation import validate_data
 
 from diffprivlib.accountant import BudgetAccountant
 from diffprivlib.utils import PrivacyLeakWarning, check_random_state

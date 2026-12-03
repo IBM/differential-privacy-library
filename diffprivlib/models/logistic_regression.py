@@ -55,13 +55,7 @@ from sklearn.utils import check_array, check_consistent_length
 from sklearn.utils.multiclass import check_classification_targets
 from sklearn.linear_model._linear_loss import LinearModelLoss
 from sklearn._loss import HalfBinomialLoss
-
-# TODO: remove when sklearn v1.6 a min req
-try:
-    from sklearn.utils.validation import validate_data
-except ImportError:
-    from sklearn.base import BaseEstimator
-    validate_data = BaseEstimator._validate_data
+from sklearn.utils.validation import validate_data
 
 from diffprivlib.accountant import BudgetAccountant
 from diffprivlib.mechanisms import Vector

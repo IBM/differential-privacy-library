@@ -50,13 +50,7 @@ import sklearn.linear_model as sk_lr
 from scipy.optimize import minimize
 from sklearn.utils import check_array
 from sklearn.utils.validation import FLOAT_DTYPES
-
-# TODO: remove when sklearn 1.6 a min req
-try:
-    from sklearn.utils.validation import validate_data
-except ImportError:
-    from sklearn.base import BaseEstimator
-    validate_data = BaseEstimator._validate_data
+from sklearn.utils.validation import validate_data
 
 from diffprivlib.accountant import BudgetAccountant
 from diffprivlib.mechanisms import Laplace, LaplaceFolded
