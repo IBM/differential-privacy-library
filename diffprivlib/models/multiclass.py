@@ -49,29 +49,37 @@ import warnings
 
 from sklearn import multiclass
 from sklearn.base import _fit_context, clone
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelBinarizer
 from sklearn.utils.parallel import Parallel, delayed
 from sklearn.utils.metadata_routing import _raise_for_params, process_routing
 
-from diffprivlib.utils import PrivacyLeakWarning
+from diffprivlib.accountant import BudgetAccountant
+from diffprivlib.utils import PrivacyLeakWarning, check_random_state
 from diffprivlib.validation import DiffprivlibMixin
 
 
-def _fit_binary(estimator, X, y, fit_params, classes):
+def _fit_binary(estimator, X, y, fit_params, classes, epsilon, delta, random_state, accountant):
     """Fit a single binary estimator."""
     estimator = clone(estimator)
+    estimator.classes = classes
+    estimator.accountant = accountant
+    estimator.epsilon = epsilon
+    estimator.random_state = random_state
+
     try:
-        estimator.classes = classes
+        estimator.delta = delta
     except AttributeError:
-        # Some estimators don't have a settable classes_ parameter
+        # In case estimator doesn't accept delta
         pass
+
     estimator.fit(X, y, **fit_params)
 
     return estimator
 
 
 class OneVsRestClassifier(multiclass.OneVsRestClassifier, DiffprivlibMixin):
-    """One-vs-the-rest (OvR) multiclass strategy.
+    r"""One-vs-the-rest (OvR) multiclass strategy.
 
     Also known as one-vs-all, this strategy consists in fitting one classifier
     per class. For each classifier, the class is fitted against all the other
@@ -101,6 +109,12 @@ class OneVsRestClassifier(multiclass.OneVsRestClassifier, DiffprivlibMixin):
         available.
         When a regressor is passed, :term:`predict` is used.
 
+    epsilon : float, default: 1.0
+        Privacy parameter :math:`\epsilon`.
+
+    delta : float, default: 0.0
+        Privacy parameter :math:`\delta`.
+
     n_jobs : int, default=None
         The number of jobs to use for the computation: the `n_classes`
         one-vs-rest problems are computed in parallel.
@@ -119,7 +133,9 @@ class OneVsRestClassifier(multiclass.OneVsRestClassifier, DiffprivlibMixin):
         level, reporting all iterations at 10. See :class:`joblib.Parallel` for
         more details.
 
-        .. versionadded:: 1.1
+    accountant : BudgetAccountant, optional
+        Accountant to keep track of privacy budget. Overrides the accountant of
+        `estimator`.
 
     Attributes
     ----------
@@ -183,49 +199,21 @@ class OneVsRestClassifier(multiclass.OneVsRestClassifier, DiffprivlibMixin):
     _parameter_constraints = DiffprivlibMixin._copy_parameter_constraints(
         multiclass.OneVsRestClassifier, "estimator", "n_jobs", "verbose")
 
-    def __init__(self, estimator, *, n_jobs=None, verbose=0, classes=None, epsilon=None, delta=None):
+    def __init__(self, estimator, *, n_jobs=None, verbose=0, classes=None, epsilon=1.0, delta=0.0, accountant=None, random_state=None):
         super().__init__(estimator, n_jobs=n_jobs, verbose=verbose)
 
-        if epsilon is not None:
-            self.estimator.epsilon = epsilon
+        if isinstance(estimator, Pipeline):
+            raise NotImplementedError("OneVsRestClassifier doesn't currently support Pipeline estimators")
 
-        if delta is not None:
-            self.estimator.delta = delta
+        if not isinstance(estimator, DiffprivlibMixin):
+            raise ValueError(f"`estimator` must be a diffprivlib estimator, got {type(estimator)}")
 
+
+        self.epsilon = epsilon
+        self.delta = delta
         self.classes = classes
-
-    @property
-    def epsilon(self):
-        r"""Privacy parameter :math:`\epsilon` of the underlying estimator.
-
-        Returns
-        -------
-        float or None
-            The ``epsilon`` attribute of ``self.estimator``, or ``None`` if the
-            estimator does not expose that attribute.
-        """
-        try:
-            return self.estimator.epsilon
-        except AttributeError:
-            return None
-
-    @property
-    def delta(self):
-        r"""Privacy parameter :math:`\delta` of the underlying estimator.
-
-        :math:`\delta` is the failure probability in :math:`(\epsilon, \delta)`-differential
-        privacy.  A value of ``0`` corresponds to pure :math:`\epsilon`-differential privacy.
-
-        Returns
-        -------
-        float or None
-            The ``delta`` attribute of ``self.estimator``, or ``None`` if the
-            estimator does not expose that attribute.
-        """
-        try:
-            return self.estimator.delta
-        except AttributeError:
-            return None
+        self.accountant = BudgetAccountant.load_default(accountant)
+        self.random_state = random_state
 
     @_fit_context(
         # OneVsRestClassifier.estimator is not validated yet
@@ -260,6 +248,8 @@ class OneVsRestClassifier(multiclass.OneVsRestClassifier, DiffprivlibMixin):
             **fit_params,
         )
 
+        random_state = check_random_state(self.random_state)
+
         # A sparse LabelBinarizer, with sparse_output=True, has been shown to
         # outperform or match a dense label binarizer in all cases and has also
         # resulted in less or equal memory consumption in the fit_ovr function
@@ -276,8 +266,10 @@ class OneVsRestClassifier(multiclass.OneVsRestClassifier, DiffprivlibMixin):
 
         # classes_ needs to be set separately, as sklearn regonises this as a fitted parameter
         self.classes_ = self.label_binarizer_.classes_
+        n_classes = len(self.classes_)
         Y = Y.tocsc()
         columns = (col.toarray().ravel() for col in Y.T)
+
 
         # In cases where individual estimators are very fast to train setting
         # n_jobs > 1 in can results in slower performance due to the overhead
@@ -288,7 +280,11 @@ class OneVsRestClassifier(multiclass.OneVsRestClassifier, DiffprivlibMixin):
                 X,
                 column,
                 fit_params=routed_params.estimator.fit,
-                classes=[0, 1]
+                classes=[0, 1],
+                epsilon=self.epsilon / n_classes,
+                delta=self.delta / n_classes,
+                random_state=random_state,
+                accountant=self.accountant,
             )
             for column in columns
         )

@@ -36,7 +36,7 @@ class TestLogisticRegression(TestCase):
         y = [0]
 
         with self.assertRaises(ValueError):
-            clf = LogisticRegression(data_norm=1, classes=[0])
+            LogisticRegression(data_norm=1, classes=[0])
 
         clf = LogisticRegression(data_norm=1)
         with self.assertWarns(PrivacyLeakWarning):
@@ -180,7 +180,7 @@ class TestLogisticRegression(TestCase):
         dataset = datasets.load_iris()
         X_train, X_test, y_train, y_test = train_test_split(dataset.data, dataset.target, test_size=0.2)
 
-        clf = OneVsRestClassifier(LogisticRegression(data_norm=12, epsilon=float("inf")), classes=[0, 1, 2])
+        clf = OneVsRestClassifier(LogisticRegression(data_norm=12), epsilon=float("inf"), classes=[0, 1, 2])
         clf.fit(X_train, y_train)
 
         predict1 = clf.predict(X_test)
@@ -190,7 +190,7 @@ class TestLogisticRegression(TestCase):
 
         predict2 = clf.predict(X_test)
 
-        self.assertTrue(np.all(predict1 == predict2))
+        self.assertTrue(np.all(predict1 == predict2), f"{predict1=}, {predict2=}")
 
     def test_simple(self):
         X = np.array(
