@@ -185,7 +185,7 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
 
         if classes is not None and len(classes) < 2:
             raise ValueError("This class must be trained on two classes. Please provide a second class as part of the"
-            "`classes` parameter")
+                             "`classes` parameter")
         self.classes = classes
 
         self.accountant = BudgetAccountant.load_default(accountant)
