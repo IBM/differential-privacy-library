@@ -35,9 +35,12 @@ class TestLogisticRegression(TestCase):
         X = [[1]]
         y = [0]
 
-        clf = LogisticRegression(data_norm=1, classes=[0])
+        with self.assertRaises(ValueError):
+            clf = LogisticRegression(data_norm=1, classes=[0])
 
-        clf.fit(X, y)
+        clf = LogisticRegression(data_norm=1)
+        with self.assertWarns(PrivacyLeakWarning):
+            self.assertRaises(ValueError, clf.fit, X, y)
 
     def test_no_params(self):
         clf = LogisticRegression(classes=[0, 1])
@@ -94,6 +97,20 @@ class TestLogisticRegression(TestCase):
 
         self.assertIsNotNone(clf.fit(X, y))
 
+    def test_non_binary(self):
+        X = np.array(
+            [0.25, 0.50, 0.75, 1.00])
+        y = np.array([0, 1, 2, 2])
+        X = X[:, np.newaxis]
+
+        clf = LogisticRegression(data_norm=1.0)
+
+        with self.assertWarns(PrivacyLeakWarning):
+            self.assertRaises(ValueError, clf.fit, X, y)
+
+        clf = LogisticRegression(data_norm=1.0, classes=[0, 1, 2])
+        self.assertRaises(ValueError, clf.fit, X, y)
+
     def test_quadnomial(self):
         X = np.array(
             [0.25, 0.50, 0.75, 1.00])
@@ -117,6 +134,14 @@ class TestLogisticRegression(TestCase):
     def test_solver_warning(self):
         with self.assertWarns(DiffprivlibCompatibilityWarning):
             LogisticRegression(solver="newton-cg")
+
+    def test_classes_list(self):
+        X = [[1]]
+        y = [0]
+
+        clf = LogisticRegression(epsilon=10, data_norm=5, classes=[0, 1])
+        clf.fit(X, y)
+        self.assertIsNotNone(clf.predict_proba(X))
 
     def test_different_results(self):
         from sklearn import datasets

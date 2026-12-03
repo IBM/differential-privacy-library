@@ -80,9 +80,8 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
     implementation of differential privacy.  Some parameters of `Scikit Learn`'s model have therefore had to be fixed,
     including:
 
-        - The only permitted solver is 'lbfgs'.  Specifying the ``solver`` option will result in a warning.
-        - In the multiclass case, only the one-vs-rest (OvR) scheme is permitted.  Specifying the ``multi_class`` option
-          will result in a warning.
+        - This class uses the 'lbfgs' solver.  Specifying another ``solver`` will result in a warning.
+        - In the multiclass case, only the one-vs-rest (OvR) scheme can be use with ``OneVsRestClassifier``
 
     Parameters
     ----------
@@ -118,10 +117,6 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
         When set to ``True``, reuse the solution of the previous call to fit as initialization, otherwise, just erase
         the previous solution.
 
-    n_jobs : int, optional
-        Number of CPU cores used when parallelising over classes.  ``None`` means 1 unless in a context. ``-1`` means
-        using all processors.
-
     random_state : int or RandomState, optional
         Controls the randomness of the model.  To obtain a deterministic behaviour during randomisation,
         ``random_state`` has to be fixed to an integer.
@@ -151,16 +146,17 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
     Examples
     --------
     >>> from sklearn.datasets import load_iris
-    >>> from diffprivlib.models import LogisticRegression
+    >>> from diffprivlib.models import LogisticRegression, OneVsRestClassifier
     >>> X, y = load_iris(return_X_y=True)
-    >>> clf = LogisticRegression(data_norm=12, epsilon=2).fit(X, y)
+    >>> clf = OneVsRestClassifier(LogisticRegression(data_norm=12, random_state=0), epsilon=2,
+    ...                           classes=[0, 1, 2]).fit(X, y)
     >>> clf.predict(X[:2, :])
     array([0, 0])
     >>> clf.predict_proba(X[:2, :])
-    array([[7.35362932e-01, 2.16667422e-14, 2.64637068e-01],
-           [9.08384378e-01, 3.47767052e-13, 9.16156215e-02]])
+    array([[9.99975304e-01, 2.46957689e-05, 5.91793520e-14],
+           [9.98906266e-01, 1.09373396e-03, 1.53521042e-11]])
     >>> clf.score(X, y)
-    0.5266666666666666
+    0.9133333333333333
 
     See also
     --------
@@ -180,13 +176,18 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
         "random_state")
 
     def __init__(self, *, epsilon=1.0, data_norm=None, tol=1e-4, C=1.0, fit_intercept=True, max_iter=100, verbose=0,
-                 warm_start=False, n_jobs=None, random_state=None, classes=None, accountant=None, **unused_args):
+                 warm_start=False, random_state=None, classes=None, accountant=None, **unused_args):
         super().__init__(dual=False, tol=tol, C=C, fit_intercept=fit_intercept, intercept_scaling=1.0,
                          class_weight=None, random_state=random_state, solver='lbfgs', max_iter=max_iter,
-                         verbose=verbose, warm_start=warm_start, n_jobs=n_jobs)
+                         verbose=verbose, warm_start=warm_start)
         self.epsilon = epsilon
         self.data_norm = data_norm
+
+        if classes is not None and len(classes) < 2:
+            raise ValueError("This class must be trained on two classes. Please provide a second class as part of the"
+            "`classes` parameter")
         self.classes = classes
+
         self.accountant = BudgetAccountant.load_default(accountant)
 
         self._warn_unused_args(unused_args)
@@ -230,6 +231,9 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
                           "privacy leakage, specify the prediction classes for model.", PrivacyLeakWarning)
             classes_ = np.unique(y)
 
+            if len(classes_) == 1:
+                raise ValueError("This class must be trained on two classes, only one was provided.")
+
         if self.data_norm is None:
             warnings.warn("Data norm has not been specified and will be calculated on the data provided.  This will "
                           "result in additional privacy leakage. To ensure differential privacy and no additional "
@@ -260,7 +264,7 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
             coef=warm_start_coef, random_state=random_state, check_input=False)
 
         # Set classes_ for predict
-        self.classes_ = classes_
+        self.classes_ = np.asarray(classes_)
 
         self.n_iter_ = np.asarray(n_iter, dtype=np.int32)
 
