@@ -276,7 +276,6 @@ class OneVsRestClassifier(multiclass.OneVsRestClassifier, DiffprivlibMixin):
 
         # classes_ needs to be set separately, as sklearn regonises this as a fitted parameter
         self.classes_ = self.label_binarizer_.classes_
-        self.classes = self.classes_.tolist()
         Y = Y.tocsc()
         columns = (col.toarray().ravel() for col in Y.T)
 
