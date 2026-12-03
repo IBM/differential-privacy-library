@@ -199,7 +199,8 @@ class OneVsRestClassifier(multiclass.OneVsRestClassifier, DiffprivlibMixin):
     _parameter_constraints = DiffprivlibMixin._copy_parameter_constraints(
         multiclass.OneVsRestClassifier, "estimator", "n_jobs", "verbose")
 
-    def __init__(self, estimator, *, n_jobs=None, verbose=0, classes=None, epsilon=1.0, delta=0.0, accountant=None, random_state=None):
+    def __init__(self, estimator, *, n_jobs=None, verbose=0, classes=None, epsilon=1.0, delta=0.0, accountant=None,
+                 random_state=None):
         super().__init__(estimator, n_jobs=n_jobs, verbose=verbose)
 
         if isinstance(estimator, Pipeline):
@@ -207,7 +208,6 @@ class OneVsRestClassifier(multiclass.OneVsRestClassifier, DiffprivlibMixin):
 
         if not isinstance(estimator, DiffprivlibMixin):
             raise ValueError(f"`estimator` must be a diffprivlib estimator, got {type(estimator)}")
-
 
         self.epsilon = epsilon
         self.delta = delta
@@ -269,7 +269,6 @@ class OneVsRestClassifier(multiclass.OneVsRestClassifier, DiffprivlibMixin):
         n_classes = len(self.classes_)
         Y = Y.tocsc()
         columns = (col.toarray().ravel() for col in Y.T)
-
 
         # In cases where individual estimators are very fast to train setting
         # n_jobs > 1 in can results in slower performance due to the overhead
