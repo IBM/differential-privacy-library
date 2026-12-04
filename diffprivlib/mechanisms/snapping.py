@@ -6,7 +6,7 @@ import struct
 
 import numpy as np
 try:
-    from crlibm import log_rn
+    from crlibm import log_rn  # ty: ignore[import-not-found]
 except ModuleNotFoundError:
     log_rn = np.log
 
