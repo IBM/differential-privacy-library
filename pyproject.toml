@@ -12,7 +12,7 @@ license-files = ["LICENSE.md"]
 authors = [
     { name = "Naoise Holohan", email = "naoise.holohan@ibm.com" },
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
