@@ -14,7 +14,8 @@ from sklearn.svm import LinearSVC
 from sklearn.utils._testing import assert_array_equal
 from sklearn.utils.fixes import parse_version
 
-from diffprivlib.models import LogisticRegression, OneVsRestClassifier, GaussianNB, RandomForestClassifier, DecisionTreeClassifier
+from diffprivlib.models import LogisticRegression, OneVsRestClassifier, GaussianNB, RandomForestClassifier, \
+    DecisionTreeClassifier
 from diffprivlib.utils import PrivacyLeakWarning
 from diffprivlib.validation import DiffprivlibMixin
 

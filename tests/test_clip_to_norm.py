@@ -43,7 +43,7 @@ class TestClipToNorm(TestCase):
         from sklearn import datasets
         dataset = datasets.load_iris()
 
-        X_train, y_train = dataset.data, dataset.target
+        X_train = dataset.data
 
         norms = np.linalg.norm(X_train, axis=1)
         clip = (norms[0] + norms[1]) / 2
