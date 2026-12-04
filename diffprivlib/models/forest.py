@@ -24,7 +24,7 @@ import warnings
 from joblib import Parallel, delayed
 import numpy as np
 from sklearn.exceptions import DataConversionWarning
-from sklearn.tree._tree import Tree, NODE_DTYPE
+from sklearn.tree._tree import Tree, NODE_DTYPE  # ty: ignore[import-not-found]
 from sklearn.ensemble._forest import RandomForestClassifier as skRandomForestClassifier, _parallel_build_trees
 from sklearn.tree import DecisionTreeClassifier as skDecisionTreeClassifier
 

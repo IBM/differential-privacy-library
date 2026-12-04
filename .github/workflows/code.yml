@@ -35,3 +35,6 @@ jobs:
       run: uv run ruff check diffprivlib tests
     - name: prek
       run: uv run prek run --all-files
+    - name: ty
+      # --exit-zero-on-warning: warnings from the permissive baseline don't fail CI; errors do
+      run: uv run ty check --exit-zero-on-warning diffprivlib
