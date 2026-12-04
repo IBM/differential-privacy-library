@@ -48,7 +48,7 @@ from numbers import Integral
 
 import numpy as np
 import sklearn.decomposition._pca as sk_pca
-from sklearn.utils.extmath import stable_cumsum, svd_flip
+from sklearn.utils.extmath import svd_flip
 
 from diffprivlib.accountant import BudgetAccountant
 from diffprivlib.models.utils import covariance_eig
@@ -249,7 +249,7 @@ class PCA(sk_pca.PCA, DiffprivlibMixin):
 
         # Post-process the number of components required
         if n_components == 'mle':
-            n_components = sk_pca._infer_dimension(explained_variance_, n_samples)  # pylint: disable=protected-access
+            n_components = sk_pca._infer_dimension(explained_variance_, n_samples)
         elif 0 < n_components < 1.0:
             # number of components for which the cumulated explained
             # variance percentage is superior to the desired threshold

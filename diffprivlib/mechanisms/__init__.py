@@ -32,3 +32,30 @@ from diffprivlib.mechanisms.snapping import Snapping
 from diffprivlib.mechanisms.staircase import Staircase
 from diffprivlib.mechanisms.uniform import Uniform
 from diffprivlib.mechanisms.vector import Vector
+
+__all__ = [
+    'DPMachine',
+    'DPMechanism',
+    'TruncationAndFoldingMixin',
+    'Binary',
+    'Bingham',
+    'Exponential',
+    'ExponentialCategorical',
+    'ExponentialHierarchical',
+    'PermuteAndFlip',
+    'Gaussian',
+    'GaussianAnalytic',
+    'GaussianDiscrete',
+    'Geometric',
+    'GeometricFolded',
+    'GeometricTruncated',
+    'Laplace',
+    'LaplaceBoundedDomain',
+    'LaplaceBoundedNoise',
+    'LaplaceFolded',
+    'LaplaceTruncated',
+    'Snapping',
+    'Staircase',
+    'Uniform',
+    'Vector',
+]
