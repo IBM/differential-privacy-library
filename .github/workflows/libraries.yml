@@ -46,36 +46,31 @@ jobs:
       uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.4.2
     - name: Install dependencies
       run: |
-        python -m pip install --upgrade pip
-        python -m pip install pytest
-        python -m pip install .
+        uv venv
+        uv pip install pytest .
 
     - name: Pre-install numpy
       if: ${{ matrix.library == 'numpy' }}
       run: |
-        python -m pip install numpy==${{ matrix.version }}
+        uv pip install numpy==${{ matrix.version }}
 
     - name: Pre-install scikit-learn
       if: ${{ matrix.library == 'scikit-learn' }}
       run: |
-        python -m pip install scikit-learn==${{ matrix.version }}
+        uv pip install scikit-learn==${{ matrix.version }}
 
     - name: Pre-install scipy
       if: ${{ matrix.library == 'scipy' }}
       run: |
-        python -m pip install scipy==${{ matrix.version }}
-
-    - name: Pre-install crlibm
-      if: ${{ matrix.library == 'crlibm' }}
-      run: |
-        python -m pip install setuptools==60.2.0 wheel==0.37.1
-        python -m pip install crlibm
+        uv pip install scipy==${{ matrix.version }}
 
     - name: List installed packages
       run: |
-        python -m pip list
+        uv pip list
     - name: Test with pytest
       run: |
-        pytest
+        uv run --no-sync pytest

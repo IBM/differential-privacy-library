@@ -47,7 +47,6 @@ import numbers
 import warnings
 
 import numpy as np
-from joblib import delayed, Parallel
 from scipy import optimize
 from sklearn.exceptions import ConvergenceWarning
 from sklearn import linear_model
@@ -75,10 +74,8 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
     implementation of differential privacy.  Some parameters of `Scikit Learn`'s model have therefore had to be fixed,
     including:
 
-        - The only permitted solver is 'lbfgs'.  Specifying the ``solver`` option will result in a warning.
-        - Consequently, the only permitted penalty is 'l2'.  Specifying the ``penalty`` option will result in a warning.
-        - In the multiclass case, only the one-vs-rest (OvR) scheme is permitted.  Specifying the ``multi_class`` option
-          will result in a warning.
+        - This class uses the 'lbfgs' solver.  Specifying another ``solver`` will result in a warning.
+        - In the multiclass case, only the one-vs-rest (OvR) scheme can be use with ``OneVsRestClassifier``
 
     Parameters
     ----------
@@ -114,10 +111,6 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
         When set to ``True``, reuse the solution of the previous call to fit as initialization, otherwise, just erase
         the previous solution.
 
-    n_jobs : int, optional
-        Number of CPU cores used when parallelising over classes.  ``None`` means 1 unless in a context. ``-1`` means
-        using all processors.
-
     random_state : int or RandomState, optional
         Controls the randomness of the model.  To obtain a deterministic behaviour during randomisation,
         ``random_state`` has to be fixed to an integer.
@@ -147,16 +140,17 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
     Examples
     --------
     >>> from sklearn.datasets import load_iris
-    >>> from diffprivlib.models import LogisticRegression
+    >>> from diffprivlib.models import LogisticRegression, OneVsRestClassifier
     >>> X, y = load_iris(return_X_y=True)
-    >>> clf = LogisticRegression(data_norm=12, epsilon=2).fit(X, y)
+    >>> clf = OneVsRestClassifier(LogisticRegression(data_norm=12, random_state=0), epsilon=2,
+    ...                           classes=[0, 1, 2]).fit(X, y)
     >>> clf.predict(X[:2, :])
     array([0, 0])
     >>> clf.predict_proba(X[:2, :])
-    array([[7.35362932e-01, 2.16667422e-14, 2.64637068e-01],
-           [9.08384378e-01, 3.47767052e-13, 9.16156215e-02]])
+    array([[9.99975304e-01, 2.46957689e-05, 5.91793520e-14],
+           [9.98906266e-01, 1.09373396e-03, 1.53521042e-11]])
     >>> clf.score(X, y)
-    0.5266666666666666
+    0.9133333333333333
 
     See also
     --------
@@ -176,13 +170,18 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
         "random_state")
 
     def __init__(self, *, epsilon=1.0, data_norm=None, tol=1e-4, C=1.0, fit_intercept=True, max_iter=100, verbose=0,
-                 warm_start=False, n_jobs=None, random_state=None, accountant=None, **unused_args):
-        super().__init__(penalty='l2', dual=False, tol=tol, C=C, fit_intercept=fit_intercept, intercept_scaling=1.0,
+                 warm_start=False, random_state=None, classes=None, accountant=None, **unused_args):
+        super().__init__(dual=False, tol=tol, C=C, fit_intercept=fit_intercept, intercept_scaling=1.0,
                          class_weight=None, random_state=random_state, solver='lbfgs', max_iter=max_iter,
-                         multi_class='ovr', verbose=verbose, warm_start=warm_start, n_jobs=n_jobs)
+                         verbose=verbose, warm_start=warm_start)
         self.epsilon = epsilon
         self.data_norm = data_norm
-        self.classes_ = None
+
+        if classes is not None and len(classes) < 2:
+            raise ValueError("This class must be trained on two classes. Please provide a second class as part of the"
+                             "`classes` parameter")
+        self.classes = classes
+
         self.accountant = BudgetAccountant.load_default(accountant)
 
         self._warn_unused_args(unused_args)
@@ -218,8 +217,16 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
         X, y = validate_data(self, X, y, accept_sparse='csr', dtype=float, order="C",
                              accept_large_sparse=True)
         check_classification_targets(y)
-        self.classes_ = np.unique(y)
-        _, n_features = X.shape
+
+        classes_ = self.classes
+        if classes_ is None:
+            warnings.warn("Classes have not been specified and will be calculated on the data provided. This will "
+                          "result in additional privacy leakage. To ensure differential privacy and no additional "
+                          "privacy leakage, specify the prediction classes for model.", PrivacyLeakWarning)
+            classes_ = np.unique(y)
+
+            if len(classes_) == 1:
+                raise ValueError("This class must be trained on two classes, only one was provided.")
 
         if self.data_norm is None:
             warnings.warn("Data norm has not been specified and will be calculated on the data provided.  This will "
@@ -229,15 +236,11 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
 
         X = self._clip_to_norm(X, self.data_norm)
 
-        n_classes = len(self.classes_)
-        classes_ = self.classes_
-        if n_classes < 2:
-            raise ValueError("This solver needs samples of at least 2 classes in the data, but the data contains only "
-                             f"one class: {classes_[0]}")
-
-        if len(self.classes_) == 2:
-            n_classes = 1
-            classes_ = classes_[1:]
+        n_classes = len(classes_)
+        pos_class = classes_[-1]
+        if n_classes > 2:
+            raise ValueError("This class can only accept binary classification problems. Wrap your class with "
+                             "OneVsRestClassifier during initialisation.")
 
         if self.warm_start:
             warm_start_coef = getattr(self, 'coef_', None)
@@ -249,26 +252,24 @@ class LogisticRegression(linear_model.LogisticRegression, DiffprivlibMixin):
         self.coef_ = []
         self.intercept_ = np.zeros(n_classes)
 
-        if warm_start_coef is None:
-            warm_start_coef = [None] * n_classes
+        coefs, _, n_iter = _logistic_regression_path(
+            X, y, epsilon=self.epsilon, data_norm=self.data_norm, pos_class=pos_class, Cs=[self.C],
+            fit_intercept=self.fit_intercept, max_iter=self.max_iter, tol=self.tol, verbose=self.verbose,
+            coef=warm_start_coef, random_state=random_state, check_input=False)
 
-        path_func = delayed(_logistic_regression_path)
+        # Set classes_ for predict
+        self.classes_ = np.asarray(classes_)
 
-        fold_coefs_ = Parallel(n_jobs=self.n_jobs, verbose=self.verbose, prefer='processes')(
-            path_func(X, y, epsilon=self.epsilon / n_classes, data_norm=self.data_norm, pos_class=class_, Cs=[self.C],
-                      fit_intercept=self.fit_intercept, max_iter=self.max_iter, tol=self.tol, verbose=self.verbose,
-                      coef=warm_start_coef_, random_state=random_state, check_input=False)
-            for class_, warm_start_coef_ in zip(classes_, warm_start_coef))
+        self.n_iter_ = np.asarray(n_iter, dtype=np.int32)
 
-        fold_coefs_, _, n_iter_ = zip(*fold_coefs_)
-        self.n_iter_ = np.asarray(n_iter_, dtype=np.int32)[:, 0]
-
-        self.coef_ = np.asarray(fold_coefs_)
-        self.coef_ = self.coef_.reshape(n_classes, n_features + int(self.fit_intercept))
+        self.coef_ = coefs[0, ...]
 
         if self.fit_intercept:
-            self.intercept_ = self.coef_[:, -1]
-            self.coef_ = self.coef_[:, :-1]
+            self.intercept_ = self.coef_[-1:]
+            self.coef_ = self.coef_[:-1][None, :]
+        else:
+            self.intercept_ = np.zeros(1, dtype=X.dtype)
+            self.coef_ = self.coef_[None, :]
 
         self.accountant.spend(self.epsilon, 0)
 
@@ -371,7 +372,7 @@ def _logistic_regression_path(X, y, epsilon, data_norm, pos_class=None, Cs=10, f
 
     # For doing an ovr, we need to mask the labels first.
     output_vec = np.zeros(n_features + int(fit_intercept), dtype=X.dtype)
-    mask = (y == pos_class)
+    mask = y == pos_class
     y_bin = np.ones(y.shape, dtype=X.dtype)
     y_bin[~mask] = 0.0
 
