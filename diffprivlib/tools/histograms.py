@@ -53,6 +53,15 @@ from diffprivlib.mechanisms import GeometricTruncated
 from diffprivlib.utils import PrivacyLeakWarning, warn_unused_args, check_random_state
 
 
+def _bin_widths(edges):
+    """Calculate widths without overflowing signed integer bins."""
+    if np.issubdtype(edges.dtype, np.signedinteger):
+        # Ordered integer edges have non-negative differences that fit in uint64,
+        # even across zero. Subtract before converting to float to keep nearby large edges distinct.
+        edges = edges.astype(np.uint64)
+    return np.diff(edges)
+
+
 # noinspection PyShadowingBuiltins
 def histogram(sample, epsilon=1.0, bins=10, range=None, weights=None, density=None, random_state=None, accountant=None,
               **unused_args):
@@ -153,7 +162,7 @@ def histogram(sample, epsilon=1.0, bins=10, range=None, weights=None, density=No
     accountant.spend(epsilon, 0)
 
     if density:
-        bin_sizes = np.array(np.diff(bin_edges), float)
+        bin_sizes = np.array(_bin_widths(bin_edges), float)
         return dp_hist / bin_sizes / (dp_hist.sum() if dp_hist.sum() else 1), bin_edges
 
     return dp_hist, bin_edges
@@ -267,7 +276,7 @@ def histogramdd(sample, epsilon=1.0, bins=10, range=None, weights=None, density=
             shape = np.ones(dims, int)
             shape[i] = dp_hist.shape[i]
             # noinspection PyUnresolvedReferences
-            dp_hist = dp_hist / np.diff(bin_edges[i]).reshape(shape)
+            dp_hist = dp_hist / _bin_widths(bin_edges[i]).reshape(shape)
 
         if dp_hist_sum > 0:
             dp_hist /= dp_hist_sum
