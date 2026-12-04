@@ -14,8 +14,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v3
-    - uses: actions/setup-python@v4
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       with:
         python-version: '3.14'
     - name: Install uv
@@ -28,7 +28,9 @@ jobs:
       run: |
         uv run pytest --cov-report=xml --cov=diffprivlib --cov-append
     - name: Codecov upload
-      uses: codecov/codecov-action@v3
+      uses: codecov/codecov-action@v7
+      with:
+        files: coverage.xml
     - name: ruff
       run: uv run ruff check diffprivlib tests
     - name: prek
