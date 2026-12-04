@@ -37,4 +37,3 @@ Quantile-like functions
 .. autofunction:: percentile
 
 .. autofunction:: median
-

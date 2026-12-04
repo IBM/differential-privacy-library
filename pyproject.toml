@@ -49,6 +49,14 @@ crlibm = [
 [project.urls]
 Homepage = "https://github.com/IBM/differential-privacy-library"
 
+[dependency-groups]
+dev = [
+    "prek >= 0.6.0",
+    "pytest",
+    "pytest-cov",
+    "ruff == 0.17.6",
+]
+
 [tool.hatch.version]
 path = "diffprivlib/__init__.py"
 
@@ -61,6 +69,7 @@ python_files = ["tests/*.py"]
 [tool.ruff]
 line-length = 120
 target-version = "py310"
+extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "PLE", "PLW"]
