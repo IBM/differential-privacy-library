@@ -24,7 +24,7 @@ import warnings
 from joblib import Parallel, delayed
 import numpy as np
 from sklearn.exceptions import DataConversionWarning
-from sklearn.tree._tree import Tree, NODE_DTYPE
+from sklearn.tree._tree import Tree, NODE_DTYPE  # pylint: disable=no-name-in-module
 from sklearn.ensemble._forest import RandomForestClassifier as skRandomForestClassifier, _parallel_build_trees
 from sklearn.tree import DecisionTreeClassifier as skDecisionTreeClassifier
 from sklearn.utils.validation import validate_data
@@ -41,7 +41,7 @@ DTYPE = np.float32
 DOUBLE = np.float64
 
 
-class RandomForestClassifier(skRandomForestClassifier, DiffprivlibMixin):
+class RandomForestClassifier(skRandomForestClassifier, DiffprivlibMixin):  # pylint: disable=too-many-ancestors
     r"""Random Forest Classifier with differential privacy.
 
     This class implements Differentially Private Random Decision Forests using [1].
@@ -427,7 +427,8 @@ class DecisionTreeClassifier(skDecisionTreeClassifier, DiffprivlibMixin):
 
         return self
 
-    def _fit(self, X, y, sample_weight=None, check_input=True, missing_values_in_feature_mask=None, categorical_counts=None):
+    def _fit(self, X, y, sample_weight=None, check_input=True, missing_values_in_feature_mask=None,
+             categorical_counts=None):
         self.fit(X, y, sample_weight=sample_weight, check_input=check_input)
 
         return self
