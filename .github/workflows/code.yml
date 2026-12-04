@@ -18,18 +18,18 @@ jobs:
     - uses: actions/setup-python@v4
       with:
         python-version: '3.14'
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.4.2
     - name: Install dependencies
       run: |
-        python -m pip install --upgrade pip
-        python -m pip install ruff==0.17.6 pytest-cov prek
-        python -m pip install .
-        python -m pip list
+        uv sync --group dev
+        uv pip list
     - name: Codecov test
       run: |
-        pytest --cov-report=xml --cov=diffprivlib --cov-append
+        uv run pytest --cov-report=xml --cov=diffprivlib --cov-append
     - name: Codecov upload
       uses: codecov/codecov-action@v3
     - name: ruff
-      run: ruff check diffprivlib tests
+      run: uv run ruff check diffprivlib tests
     - name: prek
-      run: prek run --all-files
+      run: uv run prek run --all-files
