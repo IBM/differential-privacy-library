@@ -68,12 +68,6 @@ jobs:
       run: |
         uv pip install scipy==${{ matrix.version }}
 
-    - name: Pre-install crlibm
-      if: ${{ matrix.library == 'crlibm' }}
-      run: |
-        uv pip install setuptools==60.2.0 wheel==0.37.1
-        uv pip install crlibm
-
     - name: List installed packages
       run: |
         uv pip list
