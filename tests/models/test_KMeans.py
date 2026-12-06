@@ -132,3 +132,19 @@ class TestKMeans(TestCase):
 
             with self.assertRaises(BudgetError):
                 clf2.fit(X)
+
+    def test_empty_cluster_is_noised(self):
+        # A cluster without records must be noised like any other, otherwise its center staying exactly where it was
+        # reveals that the cluster is empty
+        init_centers = np.array([[0.2], [0.5], [0.8]])
+        X = np.array([0.2] * 50 + [0.5] * 50).reshape(-1, 1)
+        labels = np.array([0] * 50 + [1] * 50)
+
+        moved = 0
+        for seed in range(100):
+            clf = KMeans(3, epsilon=1.0, bounds=([0], [1]), random_state=seed)
+            centers = clf._update_centers(X, init_centers.copy(), labels, dims=1, total_iters=2,
+                                          random_state=np.random.RandomState(seed))
+            moved += centers[2, 0] != init_centers[2, 0]
+
+        self.assertGreater(moved, 90)
