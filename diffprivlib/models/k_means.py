@@ -234,9 +234,6 @@ class KMeans(sk_cluster.KMeans, DiffprivlibMixin):
                                          random_state=random_state)
 
         for cluster in range(self.n_clusters):
-            if cluster not in labels:
-                continue
-
             cluster_count = sum(labels == cluster)
             noisy_count = geometric_mech.randomise(cluster_count)
 
