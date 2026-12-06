@@ -74,6 +74,9 @@ def _wrap_axis(func, array, *, axis, keepdims, epsilon, bounds, **kwargs):
 
     if isinstance(dummy, np.ndarray):
         iterator = np.nditer(dummy, flags=['multi_index'])
+        # Collect the results rather than writing them into 'dummy', which has the input's dtype and would truncate
+        # float results computed from integer input.
+        results = []
 
         while not iterator.finished:
             idx = list(iterator.multi_index)  # Multi index on 'dummy'
@@ -86,11 +89,10 @@ def _wrap_axis(func, array, *, axis, keepdims, epsilon, bounds, **kwargs):
                 idx.reverse()
                 full_slice = tuple(slice(None) if ax in axis else idx.pop() for ax in range(ndim))
 
-            dummy[iterator.multi_index] = func(array[full_slice], epsilon=epsilon / dummy.size, bounds=_bounds,
-                                               **kwargs)
+            results.append(func(array[full_slice], epsilon=epsilon / dummy.size, bounds=_bounds, **kwargs))
             iterator.iternext()
 
-        return dummy
+        return np.array(results).reshape(dummy.shape)
 
     return func(array, bounds=bounds, epsilon=epsilon, **kwargs)
 
