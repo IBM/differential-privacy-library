@@ -14,22 +14,24 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v3
-    - uses: actions/setup-python@v4
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       with:
-        python-version: '3.11'
+        python-version: '3.14'
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.4.2
     - name: Install dependencies
       run: |
-        python -m pip install --upgrade pip
-        python -m pip install pylint==2.15.2 pycodestyle==2.9.1 pytest-cov
-        python -m pip install .
-        python -m pip list
+        uv sync --group dev
+        uv pip list
     - name: Codecov test
       run: |
-        pytest --cov-report=xml --cov=diffprivlib --cov-append
+        uv run pytest --cov-report=xml --cov=diffprivlib --cov-append
     - name: Codecov upload
-      uses: codecov/codecov-action@v3
-    - name: pycodestyle
-      run: pycodestyle --max-line-length=120 diffprivlib
-    - name: pylint
-      run: pylint --fail-under=9.5 -rn diffprivlib
+      uses: codecov/codecov-action@v7
+      with:
+        files: coverage.xml
+    - name: ruff
+      run: uv run ruff check diffprivlib tests
+    - name: prek
+      run: uv run prek run --all-files

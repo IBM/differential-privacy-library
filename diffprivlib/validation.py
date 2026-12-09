@@ -200,7 +200,7 @@ def clip_to_bounds(array, bounds):
     return clipped_array
 
 
-class DiffprivlibMixin:  # pylint: disable=too-few-public-methods
+class DiffprivlibMixin:
     """Mixin for Diffprivlib models."""
     _check_bounds = staticmethod(check_bounds)
     _clip_to_norm = staticmethod(clip_to_norm)
@@ -212,10 +212,10 @@ class DiffprivlibMixin:  # pylint: disable=too-few-public-methods
         pass
 
     @staticmethod
-    def _copy_parameter_constraints(cls, *args):
-        """Copies the parameter constraints for `*args` from `cls`
+    def _copy_parameter_constraints(source, *args):
+        """Copies the parameter constraints for `*args` from `source`
         """
-        if not hasattr(cls, "_parameter_constraints"):
+        if not hasattr(source, "_parameter_constraints"):
             return {}
 
-        return {k: cls._parameter_constraints[k] for k in args if k in cls._parameter_constraints}
+        return {k: source._parameter_constraints[k] for k in args if k in source._parameter_constraints}
