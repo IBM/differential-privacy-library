@@ -51,6 +51,7 @@ dev = [
     "pytest",
     "pytest-cov",
     "ruff == 0.17.6",
+    "ty == 1.1.0",
 ]
 docs = [
     "sphinx >= 5.0",
@@ -73,3 +74,17 @@ extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "PLE", "PLW"]
+
+[tool.ty.src]
+include = ["diffprivlib"]
+
+[tool.ty.rules]
+# Permissive baseline: the codebase is not yet annotated, so findings in these rules are reported
+# as warnings rather than errors. Ratchet these back to errors as modules get annotated.
+invalid-argument-type = "warn"
+not-subscriptable = "warn"
+missing-attribute = "warn"
+missing-union-attribute = "warn"
+incompatible-method-override = "warn"
+not-iterable = "warn"
+no-matching-overload = "warn"
