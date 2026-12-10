@@ -72,3 +72,12 @@ class TestClipToBounds(TestCase):
         X_clipped = clip_to_bounds(X, ([0, 0], [0.5, 1]))
         self.assertTrue(np.all(X_clipped[:, 0] == 0.5))
         self.assertTrue(np.all(X_clipped[:, 1] == 1))
+
+    def test_close_but_different_bounds(self):
+        # Bounds that are within np.allclose tolerance must still be applied per feature
+        X = np.array([[0.0, 0.0], [1e6 + 5, 1e6 + 5]])
+        bounds = (np.array([1e6, 1e6 + 1]), np.array([1e6 + 2, 1e6 + 3]))
+
+        X_clipped = clip_to_bounds(X, bounds)
+        self.assertTrue(np.all(X_clipped >= bounds[0]))
+        self.assertTrue(np.all(X_clipped <= bounds[1]))

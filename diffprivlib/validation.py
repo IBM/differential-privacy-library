@@ -188,8 +188,8 @@ def clip_to_bounds(array, bounds):
     lower, upper = check_bounds(bounds, np.size(bounds[0]), min_separation=0)
     clipped_array = array.copy()
 
-    if np.allclose(lower, np.min(lower)) and np.allclose(upper, np.max(upper)):
-        clipped_array = np.clip(clipped_array, np.min(lower), np.max(upper))
+    if np.all(lower == lower[0]) and np.all(upper == upper[0]):
+        clipped_array = np.clip(clipped_array, lower[0], upper[0])
     else:
         if array.ndim != 2:
             raise ValueError(f"For non-scalar bounds, input array must be 2-dimensional. Got {array.ndim} dimensions.")
