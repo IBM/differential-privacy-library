@@ -41,7 +41,7 @@ DTYPE = np.float32
 DOUBLE = np.float64
 
 
-class RandomForestClassifier(skRandomForestClassifier, DiffprivlibMixin):  # pylint: disable=too-many-ancestors
+class RandomForestClassifier(skRandomForestClassifier, DiffprivlibMixin):
     r"""Random Forest Classifier with differential privacy.
 
     This class implements Differentially Private Random Decision Forests using [1].
