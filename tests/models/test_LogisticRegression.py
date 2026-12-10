@@ -61,7 +61,7 @@ class TestLogisticRegression(TestCase):
         y = np.array([0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1])
         X = X[:, np.newaxis]
 
-        clf = LogisticRegression(data_norm=1.0, classes=[0, 1])
+        clf = LogisticRegression(data_norm=1.0, classes=[0, 1], random_state=0)
 
         self.assertIsNotNone(clf.fit(X, y))
 
@@ -139,7 +139,7 @@ class TestLogisticRegression(TestCase):
         X = [[1]]
         y = [0]
 
-        clf = LogisticRegression(epsilon=10, data_norm=5, classes=[0, 1])
+        clf = LogisticRegression(epsilon=10, data_norm=5, classes=[0, 1], random_state=1)
         clf.fit(X, y)
         self.assertIsNotNone(clf.predict_proba(X))
 
@@ -241,12 +241,12 @@ class TestLogisticRegression(TestCase):
         X -= 3.0
         X /= 2.5
 
-        clf = LogisticRegression(epsilon=2, data_norm=1.0, accountant=acc, classes=[0, 1])
+        clf = LogisticRegression(epsilon=2, data_norm=1.0, accountant=acc, classes=[0, 1], random_state=0)
         clf.fit(X, y)
         self.assertEqual((2, 0), acc.total())
 
         with BudgetAccountant(3, 0) as acc2:
-            clf = LogisticRegression(epsilon=2, data_norm=1.0, classes=[0, 1])
+            clf = LogisticRegression(epsilon=2, data_norm=1.0, classes=[0, 1], random_state=0)
             clf.fit(X, y)
             self.assertEqual((2, 0), acc2.total())
 

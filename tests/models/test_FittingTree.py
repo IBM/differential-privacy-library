@@ -18,8 +18,14 @@ class TestFittingTree(TestCase):
         tree.values_ = np.zeros(shape=(tree.node_count, 1, len(tree.classes)))
         d = tree.__getstate__()
 
-        sktree = Tree(3, np.array([len(classes)]), 1)
-        sktree.__setstate__(d)
+        if len(d['nodes'].dtype) == 10:
+            n_categories = np.full(3, -1, dtype=np.intp)
+            sktree = Tree(3, np.array([len(classes)]), 1, n_categories)
+            sktree.__setstate__(d)
+        else:
+            # Todo: Remove when sklearn 1.10.0 is a min requirement
+            sktree = Tree(3, np.array([len(classes)]), 1)
+            sktree.__setstate__(d)
 
     def test_fit_before_build(self):
         tree = _FittingTree(5, 3, [0, 1], 1, (0, 1), check_random_state(None))
