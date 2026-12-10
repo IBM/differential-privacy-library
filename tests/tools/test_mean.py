@@ -53,6 +53,13 @@ class TestMean(TestCase):
         for i in range(res.shape[0]):
             self.assertAlmostEqual(res[i], res_dp[i], delta=0.01)
 
+    def test_integer_array_axis(self):
+        a = np.array([[1, 2], [3, 4], [5, 6]] * 10)
+        res_dp = mean(a, epsilon=1e6, bounds=(0, 10), axis=0)
+
+        self.assertTrue(np.issubdtype(res_dp.dtype, np.floating))
+        self.assertTrue(np.allclose(res_dp, [3, 4], atol=0.01))
+
     def test_array_like(self):
         self.assertIsNotNone(mean([1, 2, 3], bounds=(1, 3)))
         self.assertIsNotNone(mean((1, 2, 3), bounds=(1, 3)))
