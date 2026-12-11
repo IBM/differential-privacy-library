@@ -192,6 +192,21 @@ class TestLogisticRegression(TestCase):
 
         self.assertTrue(np.all(predict1 == predict2), f"{predict1=}, {predict2=}")
 
+    def test_l2_penalty(self):
+        # Without noise, the coefficients must match scikit-learn for any strength of the L2 penalty
+        from sklearn import linear_model
+
+        rng = np.random.RandomState(0)
+        X = rng.normal(size=(200, 2))
+        y = (X[:, 0] + 0.5 * rng.normal(size=200) > 0).astype(int)
+
+        for C in (0.01, 1.0):
+            clf = LogisticRegression(epsilon=float("inf"), data_norm=10, classes=[0, 1], C=C, tol=1e-8).fit(X, y)
+            sk_clf = linear_model.LogisticRegression(C=C, tol=1e-8).fit(X, y)
+
+            np.testing.assert_allclose(clf.coef_, sk_clf.coef_, atol=1e-3)
+            np.testing.assert_allclose(clf.intercept_, sk_clf.intercept_, atol=1e-3)
+
     def test_simple(self):
         X = np.array(
             [0.50, 0.75, 1.00, 1.25, 1.50, 1.75, 1.75, 2.00, 2.25, 2.50, 2.75, 3.00, 3.25, 3.50, 4.00, 4.25, 4.50, 4.75,

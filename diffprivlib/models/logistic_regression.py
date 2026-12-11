@@ -384,7 +384,12 @@ def _logistic_regression_path(X, y, epsilon, data_norm, pos_class=None, Cs=10, f
         output_vec[:coef.size] = coef
 
     target = y_bin
-    func = LinearModelLoss(base_loss=HalfBinomialLoss(), fit_intercept=fit_intercept).loss_gradient
+    loss = LinearModelLoss(base_loss=HalfBinomialLoss(), fit_intercept=fit_intercept)
+
+    def func(coef, X, y, sample_weight, l2_reg_strength):
+        # The privacy guarantee relies on the L2 penalty, so pass it by name. In scikit-learn 1.10 the next positional
+        # parameter is l1_reg_strength.
+        return loss.loss_gradient(coef, X, y, sample_weight, l2_reg_strength=l2_reg_strength)
 
     coefs = []
     n_iter = np.zeros(len(Cs), dtype=np.int32)
