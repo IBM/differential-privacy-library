@@ -40,6 +40,22 @@ class TestHistogram(TestCase):
 
         self.assertAlmostEqual(dp_hist.sum(), 3 / 10)
 
+    def test_density_with_wide_integer_bins(self):
+        for dtype in (np.int8, np.int64):
+            limits = np.iinfo(dtype)
+            edges = np.array([limits.min, limits.max], dtype=dtype)
+            density, returned_edges = histogram([0], epsilon=np.inf, bins=edges, range=(limits.min, limits.max),
+                                                density=True)
+            with self.subTest(dtype=dtype):
+                self.assertAlmostEqual(density[0] * (int(limits.max) - int(limits.min)), 1.0)
+                np.testing.assert_array_equal(returned_edges, edges)
+
+    def test_density_with_adjacent_large_integer_edges(self):
+        start = 2 ** 60
+        density, _ = histogram([start, start + 2], epsilon=np.inf, bins=[start, start + 1, start + 3],
+                               range=(start, start + 3), density=True)
+        np.testing.assert_allclose(density, [0.5, 0.25])
+
     def test_accountant(self):
         acc = BudgetAccountant(1.5, 0)
 
