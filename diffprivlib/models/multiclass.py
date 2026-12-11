@@ -47,6 +47,7 @@ Multiclass classification strategies satisfying differential privacy.
 
 import warnings
 
+import numpy as np
 from sklearn import multiclass
 from sklearn.base import _fit_context, clone
 from sklearn.pipeline import Pipeline
@@ -59,11 +60,13 @@ from diffprivlib.utils import PrivacyLeakWarning, check_random_state
 from diffprivlib.validation import DiffprivlibMixin
 
 
-def _fit_binary(estimator, X, y, fit_params, classes, epsilon, delta, random_state, accountant):
+def _fit_binary(estimator, X, y, fit_params, classes, epsilon, delta, random_state):
     """Fit a single binary estimator."""
     estimator = clone(estimator)
     estimator.classes = classes
-    estimator.accountant = accountant
+    # With n_jobs > 1 this may run in another process, where spends on the main accountant would be lost. The spends are
+    # recorded here and added to the main accountant by OneVsRestClassifier.fit.
+    estimator.accountant = BudgetAccountant()
     estimator.epsilon = epsilon
     estimator.random_state = random_state
 
@@ -248,7 +251,7 @@ class OneVsRestClassifier(multiclass.OneVsRestClassifier, DiffprivlibMixin):
             **fit_params,
         )
 
-        random_state = check_random_state(self.random_state)
+        self.accountant.check(self.epsilon, self.delta)
 
         # A sparse LabelBinarizer, with sparse_output=True, has been shown to
         # outperform or match a dense label binarizer in all cases and has also
@@ -270,10 +273,17 @@ class OneVsRestClassifier(multiclass.OneVsRestClassifier, DiffprivlibMixin):
         Y = Y.tocsc()
         columns = (col.toarray().ravel() for col in Y.T)
 
+        # Each estimator needs its own random state. If they shared one, worker processes would each get a copy of it
+        # and add the same noise for every class. None is passed on, so that mechanisms use a secure random generator.
+        if self.random_state is None or self.random_state is np.random.mtrand._rand:
+            random_states = [None] * n_classes
+        else:
+            random_states = check_random_state(self.random_state).randint(np.iinfo(np.int32).max, size=n_classes)
+
         # In cases where individual estimators are very fast to train setting
         # n_jobs > 1 in can results in slower performance due to the overhead
         # of spawning threads.  See joblib issue #112.
-        self.estimators_ = Parallel(n_jobs=self.n_jobs, verbose=self.verbose)(
+        estimators = Parallel(n_jobs=self.n_jobs, verbose=self.verbose)(
             delayed(_fit_binary)(
                 self.estimator,
                 X,
@@ -283,10 +293,16 @@ class OneVsRestClassifier(multiclass.OneVsRestClassifier, DiffprivlibMixin):
                 epsilon=self.epsilon / n_classes,
                 delta=self.delta / n_classes,
                 random_state=random_state,
-                accountant=self.accountant,
             )
-            for column in columns
+            for column, random_state in zip(columns, random_states)
         )
+
+        for estimator in estimators:
+            for epsilon, delta in estimator.accountant.spent_budget:
+                self.accountant.spend(epsilon, delta)
+            estimator.accountant = self.accountant
+
+        self.estimators_ = estimators
 
         if hasattr(self.estimators_[0], "n_features_in_"):
             self.n_features_in_ = self.estimators_[0].n_features_in_

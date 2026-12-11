@@ -14,9 +14,11 @@ from sklearn.svm import LinearSVC
 from sklearn.utils._testing import assert_array_equal
 from sklearn.utils.fixes import parse_version
 
+from diffprivlib.accountant import BudgetAccountant
+from diffprivlib.mechanisms import Laplace
 from diffprivlib.models import LogisticRegression, OneVsRestClassifier, GaussianNB, RandomForestClassifier, \
     DecisionTreeClassifier
-from diffprivlib.utils import PrivacyLeakWarning
+from diffprivlib.utils import BudgetError, PrivacyLeakWarning, check_random_state
 from diffprivlib.validation import DiffprivlibMixin
 
 iris = datasets.load_iris()
@@ -29,6 +31,17 @@ _N_CLASSES = 3
 
 class _ZeroDecision(BaseEstimator, DiffprivlibMixin):
     def fit(self, X, y):
+        return self
+
+    def decision_function(self, X):
+        return np.zeros(len(X))
+
+
+class _NoiseOnly(BaseEstimator, DiffprivlibMixin):
+    """Records the noise drawn when fitting."""
+    def fit(self, X, y):
+        random_state = check_random_state(self.random_state)
+        self.noise_ = Laplace(epsilon=1, sensitivity=1, random_state=random_state).randomise(0)
         return self
 
     def decision_function(self, X):
@@ -172,7 +185,7 @@ class TestOneVsRestClassifier(TestCase):
             n_estimators=5, bounds=bounds, classes=[0, 1],
             max_depth=3,
         )
-        ovr = OneVsRestClassifier(base, classes=[0, 1, 2], epsilon=2.0, random_state=0)
+        ovr = OneVsRestClassifier(base, classes=[0, 1, 2], epsilon=2.0, random_state=1)
 
         ovr.fit(iris.data, iris.target)
 
@@ -187,3 +200,36 @@ class TestOneVsRestClassifier(TestCase):
         np.testing.assert_allclose(proba.sum(axis=1), 1.0, atol=1e-6)
 
         self.assertGreater(np.mean(pred == iris.target), 0.35)
+
+    def test_noise_differs_between_classes(self):
+        """Each class must get its own noise, also when fitted in parallel."""
+        for random_state in (None, 0, np.random.RandomState(0)):
+            for n_jobs in (1, 2):
+                with self.subTest(random_state=random_state, n_jobs=n_jobs):
+                    ovr = OneVsRestClassifier(_NoiseOnly(), classes=[0, 1, 2], n_jobs=n_jobs, random_state=random_state)
+                    noise = [est.noise_ for _ in range(2) for est in ovr.fit(iris.data, iris.target).estimators_]
+                    # An int random_state gives the same noise on every fit
+                    self.assertEqual(len(set(noise)), 3 if isinstance(random_state, int) else 6)
+
+    def test_same_result_for_any_n_jobs(self):
+        coefs = [
+            [est.coef_ for est in OneVsRestClassifier(LogisticRegression(data_norm=10.0), classes=[0, 1, 2],
+                                                      n_jobs=n_jobs, random_state=0)
+                .fit(iris.data, iris.target).estimators_]
+            for n_jobs in (1, 2)
+        ]
+        np.testing.assert_allclose(coefs[0], coefs[1])
+
+    def test_accountant(self):
+        """The budget must be spent and enforced, also when fitted in parallel."""
+        for n_jobs in (1, 2):
+            with self.subTest(n_jobs=n_jobs):
+                accountant = BudgetAccountant(epsilon=1.5)
+                ovr = OneVsRestClassifier(LogisticRegression(data_norm=10.0), classes=[0, 1, 2], epsilon=1.0,
+                                          n_jobs=n_jobs, accountant=accountant)
+                ovr.fit(iris.data, iris.target)
+                self.assertAlmostEqual(accountant.total()[0], 1.0)
+
+                with self.assertRaises(BudgetError):
+                    ovr.fit(iris.data, iris.target)
+                self.assertAlmostEqual(accountant.total()[0], 1.0)
