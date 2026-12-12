@@ -57,6 +57,11 @@ class TestHistogramdd(TestCase):
 
         self.assertAlmostEqual(dp_hist.sum(), 1.0 * (3 / 10) ** 2)
 
+    def test_density_with_wide_integer_bins(self):
+        x_edges = np.array([-120, 120], dtype=np.int8)
+        density, _ = histogramdd([[0], [1]], epsilon=np.inf, bins=[x_edges, [0, 2]], density=True)
+        self.assertAlmostEqual(density[0, 0] * 240 * 2, 1.0)
+
     def test_accountant(self):
         acc = BudgetAccountant(1.5, 0)
 
