@@ -34,6 +34,13 @@ class TestCountNonZero(TestCase):
 
         self.assertAlmostEqual(res, res_dp, delta=0.01 * res)
 
+    def test_axis_keeps_integer_counts(self):
+        a = np.array([[1, 0], [3, 4]] * 5)
+        res = count_nonzero(a, epsilon=float("inf"), axis=0)
+
+        self.assertTrue(np.issubdtype(res.dtype, np.integer))
+        self.assertTrue(np.array_equal(res, [10, 5]))
+
     def test_array_like(self):
         self.assertIsNotNone(count_nonzero([-1, 0, 1]))
         self.assertIsNotNone(count_nonzero((-1, 0, 1)))
