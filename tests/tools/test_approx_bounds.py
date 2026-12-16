@@ -115,7 +115,7 @@ class TestApproxBounds(TestCase):
 
         with warnings.catch_warnings():
             warnings.filterwarnings("error", message="Data norm has not been specified", category=PrivacyLeakWarning)
-            LogisticRegression(epsilon=1, data_norm=data_norm, random_state=0).fit(X, y)
+            LogisticRegression(epsilon=1, data_norm=data_norm, classes=[0, 1], random_state=0).fit(X, y)
 
     def test_accountant(self):
         array = self.rng.normal(0, 1, (1000, 3))
