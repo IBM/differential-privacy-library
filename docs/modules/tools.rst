@@ -37,3 +37,9 @@ Quantile-like functions
 .. autofunction:: percentile
 
 .. autofunction:: median
+
+Bounds estimation
+-----------------------------
+.. autofunction:: approx_bounds
+
+.. autofunction:: approx_data_norm
