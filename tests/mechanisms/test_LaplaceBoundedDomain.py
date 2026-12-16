@@ -3,8 +3,6 @@ import warnings
 import numpy as np
 from unittest import TestCase
 
-import pytest
-
 from diffprivlib.mechanisms import LaplaceBoundedDomain
 
 

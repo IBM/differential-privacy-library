@@ -55,7 +55,7 @@ class TestClipToBounds(TestCase):
         from sklearn import datasets
         dataset = datasets.load_iris()
 
-        X_train, y_train = dataset.data, dataset.target
+        X_train = dataset.data
 
         maxes = np.max(X_train, axis=1)
         clip_max = (maxes[0] + maxes[1]) / 2

@@ -48,7 +48,7 @@ class TestLogisticRegressionPath(TestCase):
             _logistic_regression_path(self.X, self.y, epsilon=1, data_norm=1.0, Cs=[1e5], coef=np.ones(3))
 
     def test_Cs(self):
-        coefs, Cs, n_iter = _logistic_regression_path(self.X, self.y, epsilon=1, data_norm=1, Cs=3)
+        coefs, Cs, n_iter = _logistic_regression_path(self.X, self.y, epsilon=1, data_norm=1, Cs=3, random_state=0)
 
         self.assertEqual(len(coefs), 3)
         self.assertEqual(len(Cs), 3)

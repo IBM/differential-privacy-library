@@ -1,0 +1,1 @@
+# Marker file for PEP 561: this package is typed (see pyproject.toml [tool.ty] for the checker config).

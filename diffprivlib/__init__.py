@@ -29,4 +29,6 @@ from diffprivlib import models
 from diffprivlib import tools
 from diffprivlib.accountant import BudgetAccountant
 
+__all__ = ['mechanisms', 'models', 'tools', 'BudgetAccountant']
+
 __version__ = '0.6.6'

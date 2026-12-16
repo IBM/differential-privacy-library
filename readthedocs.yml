@@ -7,18 +7,18 @@ version: 2
 
 # Set the version of Python and other tools you might need
 build:
-  os: ubuntu-20.04
+  os: ubuntu-lts-latest
   tools:
-    python: "3.10"
+    python: "3.12"
 
 # Build documentation in the docs/ directory with Sphinx
 sphinx:
    configuration: docs/conf.py
 
-# Optionally declare the Python requirements required to build your docs
+# Install the package with its docs dependency group using uv
 python:
     install:
-      - method: pip
-        path: .
-        extra_requirements:
+      - method: uv
+        command: sync
+        groups:
           - docs

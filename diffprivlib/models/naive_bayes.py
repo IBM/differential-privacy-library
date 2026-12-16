@@ -23,13 +23,7 @@ import warnings
 import numpy as np
 import sklearn.naive_bayes as sk_nb
 from sklearn.utils.multiclass import _check_partial_fit_first_call
-
-# TODO: remove when sklearn 1.6 a min req
-try:
-    from sklearn.utils.validation import validate_data
-except ImportError:
-    from sklearn.base import BaseEstimator
-    validate_data = BaseEstimator._validate_data
+from sklearn.utils.validation import validate_data
 
 from diffprivlib.accountant import BudgetAccountant
 from diffprivlib.mechanisms import LaplaceBoundedDomain, GeometricTruncated, LaplaceTruncated

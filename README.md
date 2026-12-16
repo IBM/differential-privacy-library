@@ -12,12 +12,12 @@
 Diffprivlib is a general-purpose library for differential privacy (DP). Use diffprivlib if you are looking to:
 
 - Experiment with differential privacy
-- Explore the impact of differential privacy on machine learning and data analytics applications 
+- Explore the impact of differential privacy on machine learning and data analytics applications
 - Prototype your own differential privacy algorithms
 
 Since its initial release in 2019, diffprivlib has proven to be an invaluable resource for the DP community, with hundreds of citations, stars, forks and deployments. The library has lowered the barrier to entry for new scientists and engineers working in and learning about DP, spawned new research, and served as a benchmark for new algorithms and libraries.
 
-__Note:__ The public release of diffprivlib is intended for research and education purposes only. Please reach out to us if you are interested in using diffprivlib in a production environment. 
+__Note:__ The public release of diffprivlib is intended for research and education purposes only. Please reach out to us if you are interested in using diffprivlib in a production environment.
 
 ## Getting started: [Machine learning with differential privacy in 30 seconds](https://github.com/IBM/differential-privacy-library/blob/main/notebooks/30seconds.ipynb)
 We're using the [Iris dataset](https://archive.ics.uci.edu/ml/datasets/iris), so let's load it and perform an 80/20 train/test split.
@@ -66,7 +66,7 @@ accuracy = list()
 for epsilon in epsilons:
     clf = GaussianNB(bounds=bounds, epsilon=epsilon)
     clf.fit(X_train, y_train)
-    
+
     accuracy.append(clf.score(X_test, y_test))
 
 plt.semilogx(epsilons, accuracy)
@@ -86,7 +86,7 @@ Diffprivlib is comprised of four major components:
 1. __Mechanisms:__ These are the building blocks of differential privacy, and are used in all models that implement differential privacy. Mechanisms have little or no default settings, and are intended for use by experts implementing their own models. They can, however, be used outside models for separate investigations, etc.
 1. __Models:__ This module includes machine learning models with differential privacy. Diffprivlib currently has models for clustering, classification, regression, dimensionality reduction and pre-processing.
 1. __Tools:__ Diffprivlib comes with a number of generic tools for differentially private data analysis. This includes differentially private histograms, following the same format as [Numpy's histogram function](https://docs.scipy.org/doc/numpy/reference/generated/numpy.histogram.html).
-1. __Accountant:__ The `BudgetAccountant` class can be used to track privacy budget and calculate total privacy loss using advanced composition techniques. 
+1. __Accountant:__ The `BudgetAccountant` class can be used to track privacy budget and calculate total privacy loss using advanced composition techniques.
 
 
 ## Setup

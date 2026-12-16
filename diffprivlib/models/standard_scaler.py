@@ -48,13 +48,7 @@ import warnings
 import numpy as np
 import sklearn.preprocessing as sk_pp
 from sklearn.preprocessing._data import _handle_zeros_in_scale
-
-# TODO: remove when sklearn 1.6 a min req
-try:
-    from sklearn.utils.validation import validate_data
-except ImportError:
-    from sklearn.base import BaseEstimator
-    validate_data = BaseEstimator._validate_data
+from sklearn.utils.validation import validate_data
 
 from diffprivlib.accountant import BudgetAccountant
 from diffprivlib.utils import PrivacyLeakWarning, check_random_state
@@ -185,6 +179,31 @@ class StandardScaler(sk_pp.StandardScaler, DiffprivlibMixin):
         self.bounds = bounds
         self.random_state = random_state
         self.accountant = BudgetAccountant.load_default(accountant)
+
+    def fit(self, X, y=None, sample_weight=None):
+        """Compute the mean and std to be used for later scaling.
+
+        Parameters
+        ----------
+        X : {array-like, sparse matrix} of shape (n_samples, n_features)
+            The data used to compute the mean and standard deviation
+            used for later scaling along the features axis.
+
+        y : None
+            Ignored.
+
+        sample_weight : array-like of shape (n_samples,), default=None
+            Individual weights for each sample.
+
+        Returns
+        -------
+        self : object
+            Fitted scaler.
+        """
+
+        # Reset internal state before fitting
+        self._reset()
+        return self.partial_fit(X, y, sample_weight)
 
     def partial_fit(self, X, y=None, sample_weight=None):
         """Online computation of mean and std with differential privacy on X for later scaling.  All of X is processed

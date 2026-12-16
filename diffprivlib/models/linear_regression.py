@@ -50,13 +50,7 @@ import sklearn.linear_model as sk_lr
 from scipy.optimize import minimize
 from sklearn.utils import check_array
 from sklearn.utils.validation import FLOAT_DTYPES
-
-# TODO: remove when sklearn 1.6 a min req
-try:
-    from sklearn.utils.validation import validate_data
-except ImportError:
-    from sklearn.base import BaseEstimator
-    validate_data = BaseEstimator._validate_data
+from sklearn.utils.validation import validate_data
 
 from diffprivlib.accountant import BudgetAccountant
 from diffprivlib.mechanisms import Laplace, LaplaceFolded
@@ -80,13 +74,13 @@ def _preprocess_data(X, y, fit_intercept, epsilon=1.0, bounds_X=None, bounds_y=N
     y = np.asarray(y, dtype=X.dtype)
     X_scale = np.ones(X.shape[1], dtype=X.dtype)
 
+    bounds_X = check_bounds(bounds_X, X.shape[1])
+    bounds_y = check_bounds(bounds_y, y.shape[1] if y.ndim > 1 else 1)
+
+    X = clip_to_bounds(X, bounds_X)
+    y = clip_to_bounds(y, bounds_y)
+
     if fit_intercept:
-        bounds_X = check_bounds(bounds_X, X.shape[1])
-        bounds_y = check_bounds(bounds_y, y.shape[1] if y.ndim > 1 else 1)
-
-        X = clip_to_bounds(X, bounds_X)
-        y = clip_to_bounds(y, bounds_y)
-
         X_offset = mean(X, axis=0, bounds=bounds_X, epsilon=epsilon, random_state=random_state,
                         accountant=BudgetAccountant())
         X -= X_offset
@@ -287,7 +281,6 @@ class LinearRegression(sk_lr.LinearRegression, DiffprivlibMixin):
             if self.bounds_y is None:
                 self.bounds_y = (np.min(y, axis=0), np.max(y, axis=0))
 
-        # pylint: disable=no-member
         self.bounds_X = self._check_bounds(self.bounds_X, X.shape[1])
         self.bounds_y = self._check_bounds(self.bounds_y, y.shape[1] if y.ndim > 1 else 1)
 
