@@ -81,11 +81,12 @@ def _preprocess_data(X, y, fit_intercept, epsilon=1.0, bounds_X=None, bounds_y=N
     y = clip_to_bounds(y, bounds_y)
 
     if fit_intercept:
-        X_offset = mean(X, axis=0, bounds=bounds_X, epsilon=epsilon, random_state=random_state,
-                        accountant=BudgetAccountant())
+        n_features, n_targets = X.shape[1], y.shape[1] if y.ndim > 1 else 1
+        X_offset = mean(X, axis=0, bounds=bounds_X, epsilon=epsilon * n_features / (n_features + n_targets),
+                        random_state=random_state, accountant=BudgetAccountant())
         X -= X_offset
-        y_offset = mean(y, axis=0, bounds=bounds_y, epsilon=epsilon, random_state=random_state,
-                        accountant=BudgetAccountant())
+        y_offset = mean(y, axis=0, bounds=bounds_y, epsilon=epsilon * n_targets / (n_features + n_targets),
+                        random_state=random_state, accountant=BudgetAccountant())
         y = y - y_offset
     else:
         X_offset = np.zeros(X.shape[1], dtype=X.dtype)
@@ -104,7 +105,7 @@ def _construct_regression_obj(X, y, bounds_X, bounds_y, epsilon, alpha, random_s
     n_features = X.shape[1]
     n_targets = y.shape[1]
 
-    local_epsilon = epsilon / (1 + n_targets * n_features + n_features * (n_features + 1) / 2)
+    local_epsilon = epsilon / (n_targets + n_targets * n_features + n_features * (n_features + 1) / 2)
     coefs = ((y ** 2).sum(axis=0), np.einsum('ij,ik->jk', X, y), np.einsum('ij,ik', X, X))
 
     del X, y

@@ -1,7 +1,7 @@
 import numpy as np
 from unittest import TestCase
 
-from diffprivlib.mechanisms import LaplaceFolded
+from diffprivlib.mechanisms import Laplace, LaplaceFolded
 from diffprivlib.models.linear_regression import LinearRegression, _construct_regression_obj
 from diffprivlib.utils import PrivacyLeakWarning, DiffprivlibCompatibilityWarning, BudgetError, check_random_state
 
@@ -182,6 +182,30 @@ class TestLinearRegression(TestCase):
         # max(|0|, |100|) ** 2 = 10000; the bug produced 0.0 (only the lower
         # bound was ever consulted).
         self.assertEqual(recorded_sensitivities[1], 100.0 ** 2)
+
+    def test_mechanism_epsilons_sum_to_epsilon(self):
+        recorded_epsilons = []
+        orig_init = Laplace.__init__
+
+        def recording_init(mech_self, *args, **kwargs):
+            recorded_epsilons.append(kwargs.get("epsilon"))
+            orig_init(mech_self, *args, **kwargs)
+
+        rng = np.random.default_rng(0)
+        X = rng.random((100, 3))
+
+        Laplace.__init__ = recording_init
+        try:
+            for n_targets in (1, 2):
+                y = rng.random((100, n_targets)) if n_targets > 1 else rng.random(100)
+
+                for fit_intercept in (True, False):
+                    recorded_epsilons.clear()
+                    LinearRegression(epsilon=1.5, bounds_X=(0, 1), bounds_y=(0, 1), fit_intercept=fit_intercept,
+                                     random_state=0).fit(X, y)
+                    self.assertAlmostEqual(sum(recorded_epsilons), 1.5)
+        finally:
+            Laplace.__init__ = orig_init
 
     def test_multiple_targets(self):
         from sklearn.linear_model import LinearRegression as sk_LinearRegression
