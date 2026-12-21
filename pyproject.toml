@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "uv-dynamic-versioning"]
 build-backend = "hatchling.build"
 
 [project]
@@ -47,6 +47,7 @@ Homepage = "https://github.com/IBM/differential-privacy-library"
 
 [dependency-groups]
 dev = [
+    "packaging",
     "prek >= 0.6.0",
     "pytest",
     "pytest-cov",
@@ -59,13 +60,25 @@ docs = [
 ]
 
 [tool.hatch.version]
-path = "diffprivlib/__init__.py"
+source = "uv-dynamic-versioning"
+
+[tool.uv-dynamic-versioning]
+vcs = "git"
+style = "pep440"
+pattern = "default-unprefixed"
+fallback-version = "0.0.0"
+metadata = false
+bump = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["diffprivlib"]
 
 [tool.pytest.ini_options]
-python_files = ["tests/*.py"]
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+# Version tests need full git history and tags, so they only run in the dedicated CI job (pytest -m version)
+addopts = "-m 'not version'"
+markers = ["version: tests that require full git history and tags (run in a dedicated CI job)"]
 
 [tool.ruff]
 line-length = 120

@@ -12,6 +12,7 @@
 # add these directories to sys.path here. If the directory is relative to the
 # documentation root, use os.path.abspath to make it absolute, like shown here.
 #
+import importlib.metadata
 import os
 import sys
 
@@ -32,19 +33,13 @@ version = release = 'dev'
 # Readthedocs seems to install pip as an egg (via setup.py install) which
 # is somehow resulting in "import pip" picking up an older copy of pip.
 # Rather than trying to force RTD to install pip properly, we'll simply
-# read the version direct from the __init__.py file. (Yes, this is
-# fragile, but it works...)
+# read the version with importlib.
 
-init_file = os.path.join(docs_dir, '..', 'diffprivlib', '__init__.py')
-with open(init_file) as f:
-    for line in f:
-        if line.startswith('__version__'):
-            delim = '"' if '"' in line else "'"
-            __version__ = line.split(delim)[1]
-
-            version = '.'.join(__version__.split('.')[:2])
-            release = __version__
-            break
+try:
+    release = importlib.metadata.version("diffprivlib")
+    version = '.'.join(release.split('.')[:2])
+except importlib.metadata.PackageNotFoundError:
+    pass
 
 # We have this here because readthedocs plays tricks sometimes and there seems
 # to be a heisenbug, related to the version of pip discovered. This is here to
