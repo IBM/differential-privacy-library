@@ -37,6 +37,29 @@ jobs:
       run: |
         uv run pytest
 
+  version:
+    # Needs full git history and tags so uv-dynamic-versioning can compute the version.
+    # These tests are excluded from all other pytest runs via the "version" marker.
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.14'
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.4.2
+    - name: Install dependencies
+      run: |
+        uv sync --group dev
+        uv pip list
+    - name: Test version with pytest
+      run: |
+        uv run pytest -m version
+
   minimum-dependencies:
     # Validates the dependency floors declared in pyproject.toml (numpy>=2.0.0, etc.)
     runs-on: ubuntu-latest

@@ -24,6 +24,8 @@ The Library includes a basic differential privacy mechanisms, the building block
 basic data analysis with differential privacy; and machine learning models that satisfy differential privacy.
 
 """
+import importlib.metadata
+
 from diffprivlib import mechanisms
 from diffprivlib import models
 from diffprivlib import tools
@@ -31,4 +33,7 @@ from diffprivlib.accountant import BudgetAccountant
 
 __all__ = ['mechanisms', 'models', 'tools', 'BudgetAccountant']
 
-__version__ = '0.6.6'
+try:
+    __version__ = importlib.metadata.version("diffprivlib")
+except importlib.metadata.PackageNotFoundError:
+    __version__ = "0.0.0"

@@ -10,6 +10,11 @@ build:
   os: ubuntu-lts-latest
   tools:
     python: "3.12"
+  jobs:
+    post_checkout:
+      # RTD clones shallowly; dunamai needs full history and tags to compute the version
+      - git fetch --unshallow || true
+      - git fetch --tags || true
 
 # Build documentation in the docs/ directory with Sphinx
 sphinx:
