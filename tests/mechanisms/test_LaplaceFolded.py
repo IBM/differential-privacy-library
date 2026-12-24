@@ -108,6 +108,14 @@ class TestLaplaceFolded(TestCase):
         self.assertGreater(mech.bias(0), 0.0)
         self.assertLess(mech.bias(1), 0.0)
 
+    def test_bias_with_delta(self):
+        mech = self.mech(epsilon=1, delta=0.5, sensitivity=1, lower=0, upper=1)
+        mech_eps = self.mech(epsilon=1 - np.log(0.5), delta=0, sensitivity=1, lower=0, upper=1)
+        self.assertAlmostEqual(mech.bias(0.2), mech_eps.bias(0.2))
+
+        vals = [mech.randomise(0.2) for _ in range(50000)]
+        self.assertAlmostEqual(np.mean(vals) - 0.2, mech.bias(0.2), delta=0.01)
+
     def test_variance(self):
         mech = self.mech(epsilon=1, delta=0, sensitivity=1, lower=0, upper=1)
         self.assertRaises(NotImplementedError, mech.variance, 0)
