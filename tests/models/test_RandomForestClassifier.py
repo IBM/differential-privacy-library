@@ -268,3 +268,20 @@ class TestRandomForestClassifier(TestCase):
 
             with self.assertRaises(BudgetError):
                 model.fit(X, y)
+
+    def test_non_default_class_labels_fit_counts(self):
+        rng = np.random.RandomState(0)
+        X_sep = np.vstack([rng.randn(100, 2) - 3, rng.randn(100, 2) + 3])
+        y_idx = np.array([0] * 100 + [1] * 100)
+        bounds = (X_sep.min(axis=0), X_sep.max(axis=0))
+        for classes in ([0, 1], [-1, 1], [1, 2], ["cat", "dog"]):
+            y_lbl = np.array([classes[i] for i in y_idx])
+            clf = RandomForestClassifier(
+                n_estimators=10,
+                max_depth=3,
+                epsilon=50.0,
+                bounds=bounds,
+                classes=classes,
+                random_state=0,
+            ).fit(X_sep, y_lbl)
+            self.assertGreater(clf.score(X_sep, y_lbl), 0.95, f"failed for classes={classes}")

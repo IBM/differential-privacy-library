@@ -246,6 +246,11 @@ class RandomForestClassifier(skRandomForestClassifier, DiffprivlibMixin):
             self._make_estimator(append=False, random_state=random_state)
             for _ in range(n_more_estimators)
         ]
+        # y was encoded to 0..n_classes_-1 via np.searchsorted above, so pass matching
+        # encoded class indices to each tree while keeping self.classes_ unencoded.
+        encoded_classes = np.arange(self.n_classes_)
+        for tree in trees:
+            tree.classes = encoded_classes
 
         # Split samples between trees as evenly as possible (randomly if shuffle==True)
         n_samples = X.shape[0]
